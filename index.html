@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ciudad Blanca: Orden vs. Tropel — RTS 1v1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-container"></div>
+      <div id="selection-box"></div>
+
+      <!-- LOBBY OVERLAY -->
+      <div id="lobby-overlay" class="overlay">
+        <div class="lobby-card">
+          <div class="lobby-badge">COMPUTACIÓN VISUAL • RTS 3D ISOMÉTRICO</div>
+          <h1 class="lobby-title">CIUDAD BLANCA</h1>
+          <p class="lobby-subtitle">Orden vs. Tropel — Modo 1v1 Online P2P &amp; Práctica vs IA</p>
+
+          <div class="faction-picker">
+            <button id="pick-police" class="faction-btn active" data-faction="police">
+              <div class="faction-icon police-emblem">★</div>
+              <div class="faction-info">
+                <strong>POLICÍA NACIONAL</strong>
+                <span>Estación • CAI • Bolillo &amp; Pistola</span>
+              </div>
+            </button>
+            <button id="pick-rebels" class="faction-btn" data-faction="rebels">
+              <div class="faction-icon rebels-emblem">✊</div>
+              <div class="faction-info">
+                <strong>ENCAPUCHADOS UNAL</strong>
+                <span>Plaza Che • Facultad • Machete &amp; Molotov</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="lobby-modes">
+            <div class="mode-section">
+              <h3>1v1 Online (P2P WebRTC)</h3>
+              <div class="p2p-row">
+                <button id="btn-host" class="btn btn-primary">Hostear Partida</button>
+                <div class="join-group">
+                  <input
+                    id="input-room-code"
+                    type="text"
+                    placeholder="Código sala (ej. UN-4821)"
+                    maxlength="16"
+                  />
+                  <button id="btn-join" class="btn btn-secondary">Unirse</button>
+                </div>
+              </div>
+              <div id="p2p-status" class="p2p-status hidden"></div>
+            </div>
+
+            <div class="divider"><span>O PRUEBA INMEDIATA</span></div>
+
+            <div class="mode-section">
+              <button id="btn-singleplayer" class="btn btn-accent full-width">
+                Jugar Solo vs. IA (Modo Práctica)
+              </button>
+            </div>
+          </div>
+
+          <div class="lobby-tips">
+            <span><b>Clic Izq / Arrastrar:</b> Seleccionar</span>
+            <span><b>Clic Der:</b> Mover / Minar / Atacar</span>
+            <span><b>WASD / Rueda:</b> Cámara y Zoom</span>
+            <span><b>F:</b> Alternar Niebla de Guerra</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP RESOURCE BAR -->
+      <div id="hud-top" class="hud hidden">
+        <div class="hud-brand">
+          <span id="hud-faction-pill" class="faction-pill">POLICÍA NACIONAL</span>
+          <span id="hud-net-pill" class="net-pill">LOCAL VS IA</span>
+        </div>
+
+        <div class="resource-strip">
+          <div class="res-item" title="Oro — Obtenido en Minas de Oro">
+            <span class="res-dot gold"></span>
+            <span class="res-label">Oro</span>
+            <strong id="res-gold">200</strong>
+          </div>
+          <div class="res-item" title="Piedra — Obtenida en Canteras de Piedra">
+            <span class="res-dot stone"></span>
+            <span class="res-label">Piedra</span>
+            <strong id="res-stone">200</strong>
+          </div>
+          <div class="res-item" title="Población actual / máxima">
+            <span class="res-dot pop"></span>
+            <span class="res-label">Población</span>
+            <strong id="res-pop">3 / 10</strong>
+          </div>
+          <div class="res-item" title="Tier Tecnológico">
+            <span class="res-dot tier"></span>
+            <span class="res-label">Nivel</span>
+            <strong id="res-tier">Tier 1</strong>
+          </div>
+        </div>
+
+        <div class="hud-top-actions">
+          <button id="btn-toggle-music" class="hud-mini-btn" title="Alternar Música (M)">
+            Música: ON
+          </button>
+          <button id="btn-toggle-fow" class="hud-mini-btn" title="Alternar Shader de Niebla de Guerra (F)">
+            Niebla: ON
+          </button>
+          <button id="btn-center-base" class="hud-mini-btn" title="Centrar en tu Base (H)">
+            Ir a Base (H)
+          </button>
+          <span id="hud-timer" class="hud-timer">00:00</span>
+        </div>
+      </div>
+
+      <!-- STATUS TOAST -->
+      <div id="toast-banner" class="toast hidden"></div>
+
+      <!-- BOTTOM HUD: SELECTION + ACTIONS + MINIMAP -->
+      <div id="hud-bottom" class="hud hidden">
+        <div class="panel selection-panel">
+          <div class="panel-header">
+            <span id="sel-title">Sin selección</span>
+            <span id="sel-subtitle" class="muted">Haz clic en tus unidades o edificios</span>
+          </div>
+          <div id="sel-details" class="sel-details"></div>
+          <div id="sel-queue" class="sel-queue hidden"></div>
+        </div>
+
+        <div class="panel actions-panel">
+          <div class="panel-header">
+            <span id="actions-title">Órdenes y Construcción</span>
+            <span id="build-hint" class="muted"></span>
+          </div>
+          <div id="actions-grid" class="actions-grid"></div>
+        </div>
+
+        <div class="panel minimap-panel">
+          <canvas id="minimap-canvas" width="176" height="176"></canvas>
+        </div>
+      </div>
+
+      <!-- GAME OVER OVERLAY -->
+      <div id="gameover-overlay" class="overlay hidden">
+        <div class="gameover-card">
+          <h2 id="gameover-title">¡VICTORIA!</h2>
+          <p id="gameover-desc">Has destruido la base principal del oponente.</p>
+          <button id="btn-restart" class="btn btn-primary">Volver al Menú</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
