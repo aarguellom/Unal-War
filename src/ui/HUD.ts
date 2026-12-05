@@ -108,7 +108,7 @@ export class HUD {
     this.gameOverTitle.textContent = won ? '¡VICTORIA!' : 'DERROTA';
     this.gameOverTitle.style.color = won ? '#4ef28a' : '#ff5a45';
     this.gameOverDesc.textContent = won
-      ? `¡${FACTION_META[myFaction].name} ha tomado el control total de Ciudad Blanca!`
+      ? `¡${FACTION_META[myFaction].name} ha tomado el control total en UNAL WAR!`
       : `Tu base principal fue destruida por ${FACTION_META[winner].name}.`;
   }
 

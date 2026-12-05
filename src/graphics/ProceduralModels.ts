@@ -148,7 +148,7 @@ function makeMuralTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 18px Inter, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('CIUDAD BLANCA • UNAL', 128, 159);
+  ctx.fillText('UNAL WAR • CIUDAD BLANCA', 128, 159);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
