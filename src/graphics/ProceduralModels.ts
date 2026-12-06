@@ -1105,7 +1105,7 @@ export function createBuildingRig(faction: Faction, type: BuildingType, size: nu
     gatePivot.add(boom, skirt);
     structureGroup.add(gatePivot);
   } else if (faction === 'rebels' && type === 'base') {
-    // Auditorio "Plaza Che" (Tier 1 -> Tier 2: +1 piso galería -> Tier 3: Torre Ciudadela UNAL)
+    // Plaza Che (Tier 1 -> Tier 2: +1 piso galería -> Tier 3: Torre Ciudadela UNAL)
     const goldTrimMat = new THREE.MeshStandardMaterial({
       color: 0xf5c542,
       metalness: 0.7,

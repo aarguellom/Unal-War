@@ -182,7 +182,7 @@ export const BUILDING_SPECS: Record<BuildingType, BuildingSpec> = {
     type: 'base',
     names: {
       police: 'Estación de Policía',
-      rebels: 'Auditorio Plaza Che',
+      rebels: 'Plaza Che',
     },
     desc: {
       police: 'Base Principal. Recibe recursos y crea Auxiliares.',

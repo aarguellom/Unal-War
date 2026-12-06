@@ -183,26 +183,40 @@ export class GameSim {
       this.createUnit('rebels', 'worker', rebelsBase.x - 5.2 - i * 1.9, rebelsBase.z - 5.2);
     }
 
-    // Symmetrical Gold Mines and Stone Quarries
+    // Symmetrical Gold Mines and Stone Quarries (Generous capacities for long Tier 3 battles!)
     // Police home mines
-    this.createResource('gold', 3, 15, 950);
-    this.createResource('gold', 15, 3, 950);
-    this.createResource('stone', 15, 13, 900);
-    this.createResource('stone', 5, 22, 900);
+    this.createResource('gold', 3, 15, 2200);
+    this.createResource('gold', 15, 3, 2200);
+    this.createResource('stone', 15, 13, 2400);
+    this.createResource('stone', 5, 22, 2400);
+    this.createResource('stone', 22, 5, 2400);
 
-    // Rebels home mines
-    this.createResource('gold', 59, 47, 950);
-    this.createResource('gold', 47, 59, 950);
-    this.createResource('stone', 47, 49, 900);
-    this.createResource('stone', 57, 40, 900);
+    // Rebels home mines (exact mirror)
+    this.createResource('gold', 59, 47, 2200);
+    this.createResource('gold', 47, 59, 2200);
+    this.createResource('stone', 47, 49, 2400);
+    this.createResource('stone', 57, 40, 2400);
+    this.createResource('stone', 40, 57, 2400);
 
-    // Contested center rich gold mines & flanking quarries
-    this.createResource('gold', 27, 35, 1500);
-    this.createResource('gold', 35, 27, 1500);
-    this.createResource('gold', 18, 44, 1100);
-    this.createResource('gold', 44, 18, 1100);
-    this.createResource('stone', 22, 26, 1000);
-    this.createResource('stone', 40, 36, 1000);
+    // Natural expansion Stone Quarries (ideal spots for Resource Depots!)
+    this.createResource('stone', 11, 31, 2600);
+    this.createResource('stone', 31, 11, 2600);
+    this.createResource('stone', 51, 31, 2600);
+    this.createResource('stone', 31, 51, 2600);
+
+    // Contested center rich Gold Mines & Stone Quarries
+    this.createResource('gold', 27, 35, 3400);
+    this.createResource('gold', 35, 27, 3400);
+    this.createResource('gold', 18, 44, 2600);
+    this.createResource('gold', 44, 18, 2600);
+    this.createResource('stone', 22, 26, 2800);
+    this.createResource('stone', 40, 36, 2800);
+    this.createResource('stone', 25, 39, 3000);
+    this.createResource('stone', 37, 23, 3000);
+
+    // Far neutral corner Stone Quarries (NE & SW)
+    this.createResource('stone', 53, 8, 2800);
+    this.createResource('stone', 9, 54, 2800);
 
     this.recomputeStats();
   }
