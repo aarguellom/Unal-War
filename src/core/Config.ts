@@ -1,6 +1,6 @@
 export type Faction = 'police' | 'rebels';
-export type UnitType = 'worker' | 'melee' | 'ranged';
-export type BuildingType = 'base' | 'depot' | 'barracks' | 'tech' | 'wall' | 'gate';
+export type UnitType = 'worker' | 'melee' | 'ranged' | 'siege';
+export type BuildingType = 'base' | 'house' | 'depot' | 'barracks' | 'tech' | 'wall' | 'gate';
 export type ResourceKind = 'gold' | 'stone';
 export type UnitState = 'idle' | 'walk' | 'gather' | 'return' | 'build' | 'attack' | 'dead';
 
@@ -8,7 +8,7 @@ export const MAP_GRID = 64;
 export const TILE_SIZE = 2.0; // World units per grid cell => 128 x 128 world
 export const MAP_WORLD_SIZE = MAP_GRID * TILE_SIZE;
 export const SIM_DT = 1 / 20; // 20 Hz simulation tick
-export const MAX_POP_CAP = 30;
+export const MAX_POP_CAP = 120;
 
 export interface UnitSpec {
   type: UnitType;
@@ -25,6 +25,8 @@ export interface UnitSpec {
   vision: number; // world units
   radius: number;
   requiresTech?: boolean;
+  requiresTier?: 2 | 3;
+  buildingsOnly?: boolean;
 }
 
 export interface BuildingSpec {
@@ -150,6 +152,29 @@ export const UNIT_SPECS: Record<UnitType, UnitSpec> = {
     radius: 0.68,
     requiresTech: true,
   },
+  siege: {
+    type: 'siege',
+    names: {
+      police: 'Tanqueta ESMAD',
+      rebels: 'Camión Ariete UNAL',
+    },
+    desc: {
+      police: 'Blindado ariete (Tier 3): altísima vida, destroza estructuras (no daña tropas).',
+      rebels: 'Ariete blindado (Tier 3): altísima vida, destroza estructuras (no daña tropas).',
+    },
+    costGold: 160,
+    costStone: 110,
+    trainTime: 8.5,
+    maxHp: 440,
+    damage: 72,
+    range: 2.5,
+    cooldown: 1.45,
+    speed: 3.9,
+    vision: 16,
+    radius: 1.05,
+    requiresTier: 3,
+    buildingsOnly: true,
+  },
 };
 
 export const BUILDING_SPECS: Record<BuildingType, BuildingSpec> = {
@@ -171,6 +196,25 @@ export const BUILDING_SPECS: Record<BuildingType, BuildingSpec> = {
     vision: 24,
     popBonus: 10,
     trainable: ['worker'],
+  },
+  house: {
+    type: 'house',
+    names: {
+      police: 'Casa / Alojamiento',
+      rebels: 'Casa / Residencia',
+    },
+    desc: {
+      police: 'Aumenta población máxima en +10 (máx. 120).',
+      rebels: 'Aumenta población máxima en +10 (máx. 120).',
+    },
+    costGold: 0,
+    costStone: 50,
+    buildTime: 4.0,
+    maxHp: 320,
+    size: 2,
+    vision: 10,
+    popBonus: 10,
+    trainable: [],
   },
   depot: {
     type: 'depot',
@@ -198,8 +242,8 @@ export const BUILDING_SPECS: Record<BuildingType, BuildingSpec> = {
       rebels: 'Facultad / Cambuche',
     },
     desc: {
-      police: 'Entrena Bolillo y Pistola. +5 Pob.',
-      rebels: 'Entrena Machete y Molotov. +5 Pob.',
+      police: 'Entrena Bolillo, Pistola y Tanqueta (Tier 3).',
+      rebels: 'Entrena Machete, Molotov y Ariete (Tier 3).',
     },
     costGold: 40,
     costStone: 140,
@@ -208,7 +252,7 @@ export const BUILDING_SPECS: Record<BuildingType, BuildingSpec> = {
     size: 3,
     vision: 18,
     popBonus: 5,
-    trainable: ['melee', 'ranged'],
+    trainable: ['melee', 'ranged', 'siege'],
   },
   tech: {
     type: 'tech',
@@ -217,8 +261,8 @@ export const BUILDING_SPECS: Record<BuildingType, BuildingSpec> = {
       rebels: 'Caleta / Lab',
     },
     desc: {
-      police: 'Entrena Pistola y +20% daño. +5 Pob.',
-      rebels: 'Entrena Molotov y +20% daño. +5 Pob.',
+      police: 'Entrena Pistola, Tanqueta y da +20% daño.',
+      rebels: 'Entrena Molotov, Ariete y da +20% daño.',
     },
     costGold: 100,
     costStone: 100,
@@ -227,7 +271,7 @@ export const BUILDING_SPECS: Record<BuildingType, BuildingSpec> = {
     size: 3,
     vision: 16,
     popBonus: 5,
-    trainable: ['ranged'],
+    trainable: ['ranged', 'siege'],
   },
   wall: {
     type: 'wall',

@@ -375,11 +375,21 @@ export class GameSim {
     if (cmd.type === 'ATTACK_UNIT') {
       const target = this.units.find((u) => u.id === cmd.targetId && u.state !== 'dead');
       if (!target || target.faction === cmd.faction) return;
-      for (const u of this.getOwnedAliveUnits(cmd.faction, cmd.unitIds)) {
+      const owned = this.getOwnedAliveUnits(cmd.faction, cmd.unitIds);
+      let assigned = 0;
+      for (const u of owned) {
+        if (UNIT_SPECS[u.type].buildingsOnly) continue; // Siege rams only damage structures!
         this.clearTargets(u);
         u.targetUnitId = target.id;
         u.path = this.pathfinding.findPathWorld(u.x, u.z, target.x, target.z, u.faction);
         u.state = 'attack';
+        assigned++;
+      }
+      if (assigned === 0 && owned.length > 0) {
+        this.onFeedback?.(
+          cmd.faction,
+          'Las unidades de asedio (Tanqueta / Ariete) solo atacan estructuras, vallas y puertas.'
+        );
       }
       return;
     }
@@ -561,6 +571,13 @@ export class GameSim {
 
       const uSpec = UNIT_SPECS[cmd.unitType];
       const econ = this.economies[cmd.faction];
+      if (uSpec.requiresTier && econ.tier < uSpec.requiresTier) {
+        this.onFeedback?.(
+          cmd.faction,
+          `Mejora tu Base a Tier ${uSpec.requiresTier} para desbloquear ${uSpec.names[cmd.faction]}.`
+        );
+        return;
+      }
       if (uSpec.requiresTech && !econ.hasTech && econ.tier < 2) {
         this.onFeedback?.(
           cmd.faction,
@@ -1115,6 +1132,22 @@ export class GameSim {
           targetBuildingId: targetBld?.id ?? null,
         });
       }
+    } else if (attacker.type === 'siege') {
+      // Pure Battering Ram: NEVER damages troops, deals devastating damage to buildings/walls/gates!
+      if (!targetBld) return;
+      attacker.attackCooldown = spec.cooldown;
+      const hitX = attacker.x + Math.sin(attacker.rotY) * 1.4;
+      const hitZ = attacker.z + Math.cos(attacker.rotY) * 1.4;
+      this.emitVFX({
+        type: 'siege_ram',
+        x: hitX,
+        y: 1.3,
+        z: hitZ,
+        tx,
+        tz,
+        faction: attacker.faction,
+      });
+      this.damageBuilding(targetBld, dmg);
     } else {
       // Melee hit (Bolillo / Machete / Worker tool)
       attacker.attackCooldown = spec.cooldown;
@@ -1241,7 +1274,12 @@ export class GameSim {
       u.deathTimer = 0;
       u.path = [];
       this.emitVFX({ type: 'death', x: u.x, y: 0.8, z: u.z, faction: u.faction });
-    } else if (u.state === 'idle' && attacker && u.type !== 'worker') {
+    } else if (
+      u.state === 'idle' &&
+      attacker &&
+      u.type !== 'worker' &&
+      !UNIT_SPECS[u.type].buildingsOnly
+    ) {
       u.targetUnitId = attacker.id;
       u.state = 'attack';
     }
@@ -1293,24 +1331,27 @@ export class GameSim {
   }
 
   private tryAutoAcquire(u: SimUnit, aggroRange: number): void {
-    let bestUnit: SimUnit | null = null;
-    let bestD = aggroRange * aggroRange;
-    for (const o of this.units) {
-      if (o.faction === u.faction || o.state === 'dead') continue;
-      const d2 = distSq(u.x, u.z, o.x, o.z);
-      if (d2 < bestD) {
-        bestD = d2;
-        bestUnit = o;
+    const spec = UNIT_SPECS[u.type];
+    if (!spec.buildingsOnly) {
+      let bestUnit: SimUnit | null = null;
+      let bestD = aggroRange * aggroRange;
+      for (const o of this.units) {
+        if (o.faction === u.faction || o.state === 'dead') continue;
+        const d2 = distSq(u.x, u.z, o.x, o.z);
+        if (d2 < bestD) {
+          bestD = d2;
+          bestUnit = o;
+        }
       }
-    }
-    if (bestUnit) {
-      u.targetUnitId = bestUnit.id;
-      u.state = 'attack';
-      return;
+      if (bestUnit) {
+        u.targetUnitId = bestUnit.id;
+        u.state = 'attack';
+        return;
+      }
     }
 
     let bestBld: SimBuilding | null = null;
-    bestD = aggroRange * aggroRange;
+    let bestD = aggroRange * aggroRange;
     for (const b of this.buildings) {
       if (b.faction === u.faction) continue;
       const d2 = distSq(u.x, u.z, b.x, b.z);

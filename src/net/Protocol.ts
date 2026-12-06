@@ -102,6 +102,7 @@ export interface VFXEvent {
   id: number;
   type:
     | 'slash'
+    | 'siege_ram'
     | 'pistol'
     | 'molotov_impact'
     | 'mine_spark'

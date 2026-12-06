@@ -53,6 +53,45 @@ export function animateUnitRig(
     else fillMat.color.setHex(0xff473d);
   }
 
+  // Dedicated Vehicle Animation for Tier 3 Siege Rams (Tanqueta ESMAD & Camión Ariete UNAL)
+  if (rig.type === 'siege') {
+    rig.modelRoot.rotation.x = 0;
+    rig.modelRoot.rotation.z = 0;
+    rig.modelRoot.position.y = 0;
+    rig.torso.position.set(0, 0, 0);
+    rig.torso.rotation.set(0, 0, 0);
+
+    if (snap.state === 'dead') {
+      rig.modelRoot.rotation.z = 0.55;
+      rig.modelRoot.position.y = -0.25;
+      return;
+    }
+
+    if (snap.state === 'walk') {
+      // Heavy rolling wheels + diesel engine rumble
+      rig.legL.rotation.x += dt * 7.5;
+      rig.legR.rotation.x += dt * 7.5;
+      rig.torso.position.y = Math.sin(globalTime * 28) * 0.03;
+    } else if (snap.state === 'attack' || snap.attackAnim > 0.05) {
+      // Explosive Battering Ram lunge!
+      const a = snap.attackAnim; // 1 -> 0
+      if (a > 0.62) {
+        const p = (1 - a) / 0.38;
+        rig.torso.position.z = THREE.MathUtils.lerp(0, -0.42, p);
+        rig.torso.rotation.x = -0.07 * p;
+      } else {
+        const p = (0.62 - a) / 0.62;
+        const slam = Math.sin(Math.min(1, p * 1.4) * Math.PI);
+        rig.torso.position.z = THREE.MathUtils.lerp(-0.42, 0.68, slam);
+        rig.torso.rotation.x = 0.06 * slam;
+      }
+    } else {
+      // Idle diesel hum
+      rig.torso.position.y = Math.sin(globalTime * 16) * 0.015;
+    }
+    return;
+  }
+
   // Reset base pose offsets
   rig.modelRoot.rotation.x = 0;
   rig.modelRoot.position.y = 0;
@@ -183,10 +222,10 @@ export function animateBuildingRig(
     (rig.sirenRed.material as THREE.MeshStandardMaterial).emissiveIntensity = phase ? 0.2 : 2.2;
     rig.sirenLight.color.setHex(phase ? 0x1d7bff : 0xff2b2b);
   }
-  if (rig.beacon && rig.sirenLight && snap.built) {
-    const pulse = 0.7 + Math.sin(globalTime * 6) * 0.7;
+  if (rig.beacon && snap.built) {
+    const pulse = 0.8 + Math.sin(globalTime * 6) * 0.7;
     (rig.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = pulse;
-    rig.sirenLight.intensity = 1.2 + pulse;
+    if (rig.sirenLight) rig.sirenLight.intensity = 1.2 + pulse;
   }
   if (rig.flagMesh && snap.built) {
     rig.flagMesh.rotation.y = Math.sin(globalTime * 4.5) * 0.22;

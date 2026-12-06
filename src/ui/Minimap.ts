@@ -47,46 +47,74 @@ export class Minimap {
     const h = this.canvas.height;
     const ctx = this.ctx;
 
-    // Terrain base
-    ctx.fillStyle = '#385236';
+    // Architectural Blueprint Deep Prussian Blue background
+    ctx.fillStyle = '#154c8a';
     ctx.fillRect(0, 0, w, h);
 
-    // Diagonal Bogota Avenue
-    ctx.strokeStyle = '#535c66';
-    ctx.lineWidth = 10;
+    // Fine white blueprint drafting grid
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1;
+    const gridStep = 16;
+    for (let i = gridStep; i < w; i += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(w, i);
+      ctx.stroke();
+    }
+
+    // Diagonal Bogota Avenue sketched in blueprint white lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 9;
     ctx.beginPath();
     ctx.moveTo(0, h);
     ctx.lineTo(w, 0);
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(w, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     const toMini = (wx: number, wz: number) => ({
       x: ((wx + MAP_WORLD_SIZE * 0.5) / MAP_WORLD_SIZE) * w,
       y: ((wz + MAP_WORLD_SIZE * 0.5) / MAP_WORLD_SIZE) * h,
     });
 
-    // Resources
+    // Resources (Gold & Stone)
     for (const r of snap.resources) {
       const cell = worldToGrid(r.x, r.z);
       const idx = cell.gz * MAP_GRID + cell.gx;
       if (fogEnabled && explored[idx] === 0) continue;
       const p = toMini(r.x, r.z);
-      ctx.fillStyle = r.kind === 'gold' ? '#f5c542' : '#b2becd';
+      ctx.fillStyle = r.kind === 'gold' ? '#ffd24d' : '#dce6f2';
       ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
     }
 
-    // Buildings
+    // Buildings (crisp architectural blocks)
     for (const b of snap.buildings) {
       const cell = worldToGrid(b.x, b.z);
       const idx = cell.gz * MAP_GRID + cell.gx;
       if (fogEnabled && b.faction !== myFaction && visible[idx] === 0) continue;
       const p = toMini(b.x, b.z);
       if (b.type === 'gate') {
-        ctx.fillStyle = b.faction === 'police' ? '#61f2ff' : '#ffa726';
+        ctx.fillStyle = b.faction === 'police' ? '#7df9ff' : '#ffb74d';
       } else {
-        ctx.fillStyle = b.faction === 'police' ? '#1ae077' : '#ff4d3d';
+        ctx.fillStyle = b.faction === 'police' ? '#4ef28a' : '#ff5e4d';
       }
-      const s = b.type === 'base' ? 9 : b.type === 'wall' || b.type === 'gate' ? 3.5 : 6;
+      const s = b.type === 'base' ? 10 : b.type === 'wall' || b.type === 'gate' ? 3.5 : 6;
       ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+      if (b.type === 'base') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(p.x - s / 2, p.y - s / 2, s, s);
+      }
     }
 
     // Units
@@ -96,11 +124,12 @@ export class Minimap {
       const idx = cell.gz * MAP_GRID + cell.gx;
       if (fogEnabled && u.faction !== myFaction && visible[idx] === 0) continue;
       const p = toMini(u.x, u.z);
-      ctx.fillStyle = u.faction === 'police' ? '#8cffba' : '#ff8c7d';
-      ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      ctx.fillStyle = u.faction === 'police' ? '#b8ffd0' : '#ffb3a8';
+      const dot = u.type === 'siege' ? 4 : 2.8;
+      ctx.fillRect(p.x - dot / 2, p.y - dot / 2, dot, dot);
     }
 
-    // Fog overlay on minimap (coarse 32x32 sample for fast 60fps draw)
+    // Blueprint Fog of War shroud
     if (fogEnabled) {
       const step = 2;
       const cellW = (w / MAP_GRID) * step;
@@ -109,16 +138,16 @@ export class Minimap {
         for (let gx = 0; gx < MAP_GRID; gx += step) {
           const idx = gz * MAP_GRID + gx;
           if (visible[idx] > 0) continue;
-          ctx.fillStyle = explored[idx] > 0 ? 'rgba(10,16,24,0.42)' : 'rgba(8,12,18,0.82)';
+          ctx.fillStyle = explored[idx] > 0 ? 'rgba(9, 32, 62, 0.42)' : 'rgba(8, 25, 48, 0.78)';
           ctx.fillRect((gx / MAP_GRID) * w, (gz / MAP_GRID) * h, cellW + 0.5, cellH + 0.5);
         }
       }
     }
 
-    // Camera viewport box
+    // Crisp white blueprint camera viewport rectangle
     const cp = toMini(camX, camZ);
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.strokeRect(cp.x - 20, cp.y - 16, 40, 32);
   }
 }

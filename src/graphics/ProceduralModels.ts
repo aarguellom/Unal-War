@@ -358,6 +358,179 @@ export function createUnitRig(faction: Faction, type: UnitType): UnitRig {
   const skinMat = makeMat({ color: 0xe3b18a });
   const bootMat = makeMat({ color: 0x1d2024 });
 
+  // Dedicated 3D Vehicle Rig for Tier 3 Siege Rams (Tanqueta ESMAD & Camión Ariete UNAL)
+  if (type === 'siege') {
+    const ringGeo = new THREE.RingGeometry(1.35, 1.65, 28);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: faction === 'police' ? 0x2df578 : 0xff5a45,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+    });
+    const selectionRing = new THREE.Mesh(ringGeo, ringMat);
+    selectionRing.rotation.x = -Math.PI / 2;
+    selectionRing.position.y = 0.06;
+    selectionRing.visible = false;
+    root.add(selectionRing);
+
+    const torso = new THREE.Group(); // Main armored hull (lunges forward on ram!)
+    const head = new THREE.Group(); // Turret / Roof rack
+    const armL = new THREE.Group();
+    const armR = new THREE.Group();
+    const legL = new THREE.Group(); // Front axle wheels
+    const legR = new THREE.Group(); // Rear axle wheels
+    modelRoot.add(torso, legL, legR);
+    torso.add(head, armL, armR);
+
+    const tireMat = makeMat({ color: 0x181a1e, roughness: 0.9 });
+    const hubMat = makeMat({ color: 0x8f9aa8, metalness: 0.65, roughness: 0.35 });
+
+    // Front & rear heavy axles (rotate on drive!)
+    legL.position.set(0, 0.44, 0.85);
+    legR.position.set(0, 0.44, -0.85);
+    for (const axle of [legL, legR]) {
+      for (const sx of [-0.88, 0.88]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.32, 12), tireMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.x = sx;
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.35, 8), hubMat);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.x = sx;
+        axle.add(wheel, hub);
+      }
+    }
+
+    if (faction === 'police') {
+      // TANQUETA ESMAD / UNDMO
+      const armorDark = makeMat({ color: 0x1d2530, metalness: 0.45, roughness: 0.48 });
+      const armorBlue = makeMat({ color: 0x26394d, metalness: 0.4, roughness: 0.5 });
+      const greenBand = makeMat({ color: 0x008a45, roughness: 0.5 });
+      const yellowRam = makeMat({ color: 0xf5c542, roughness: 0.45 });
+      const glassMat = makeMat({ color: 0x5ca4d6, roughness: 0.2, metalness: 0.5 });
+
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.05, 2.55), armorDark);
+      hull.position.set(0, 1.02, 0);
+      const upperCab = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.65, 1.95), armorBlue);
+      upperCab.position.set(0, 1.75, -0.15);
+      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.22, 2.35), greenBand);
+      sideStripe.position.set(0, 1.05, 0);
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.44, 0.12), glassMat);
+      windshield.position.set(0, 1.74, 0.84);
+
+      // Heavy front battering ram plow
+      const plow = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.62, 0.42), armorDark);
+      plow.position.set(0, 0.72, 1.46);
+      const plowBlade = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.22, 0.46), yellowRam);
+      plowBlade.position.set(0, 0.92, 1.5);
+
+      // Headlights
+      const lightMat = new THREE.MeshBasicMaterial({ color: 0xfff5b8 });
+      for (const lx of [-0.58, 0.58]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.1), lightMat);
+        hl.position.set(lx, 1.24, 1.29);
+        torso.add(hl);
+      }
+
+      // Top Water Cannon Turret + Police Beacon
+      head.position.set(0, 2.1, 0.2);
+      const turretBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.28, 10), armorDark);
+      const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.95, 8), hubMat);
+      cannon.rotation.x = Math.PI / 2;
+      cannon.position.set(0, 0.12, 0.48);
+      const beaconB = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.2, 0.24),
+        new THREE.MeshBasicMaterial({ color: 0x2b8cff })
+      );
+      beaconB.position.set(-0.22, 0.22, -0.45);
+      const beaconR = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.2, 0.24),
+        new THREE.MeshBasicMaterial({ color: 0xff3b30 })
+      );
+      beaconR.position.set(0.22, 0.22, -0.45);
+      head.add(turretBase, cannon, beaconB, beaconR);
+
+      torso.add(hull, upperCab, sideStripe, windshield, plow, plowBlade);
+    } else {
+      // CAMIÓN ARIETE UNAL (Improvised Armored Campus Battering Ram Truck)
+      const steelMat = makeMat({ color: 0x2e3138, metalness: 0.55, roughness: 0.55 });
+      const redMat = makeMat({ color: 0xb83025, roughness: 0.62 });
+      const plateMat = makeMat({ color: 0x5c636e, metalness: 0.6, roughness: 0.45 });
+      const woodMat = makeMat({ color: 0x7a4f2b, roughness: 0.85 });
+
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.95, 2.6), steelMat);
+      chassis.position.set(0, 0.96, 0);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.82, 1.7), redMat);
+      cab.position.set(0, 1.72, -0.25);
+
+      // Bolted side armor plates & tires
+      const armorL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 2.1), plateMat);
+      armorL.position.set(-0.88, 1.25, -0.1);
+      const armorR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 2.1), plateMat);
+      armorR.position.set(0.88, 1.25, -0.1);
+
+      // Slotted armored windshield
+      const slit = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 0.26, 0.12),
+        makeMat({ color: 0x15181e })
+      );
+      slit.position.set(0, 1.78, 0.62);
+
+      // Massive front steel I-beam battering ram + bolted tires!
+      const ramBeam = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.48, 1.35), plateMat);
+      ramBeam.position.set(0, 0.96, 1.58);
+      const ramTip = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.56, 0.34), woodMat);
+      ramTip.position.set(0, 0.96, 1.48);
+      for (const tx of [-0.52, 0.52]) {
+        const frontTire = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.13, 6, 10), tireMat);
+        frontTire.position.set(tx, 0.96, 1.72);
+        torso.add(frontTire);
+      }
+
+      // Roof rack + Crimson UNAL flag
+      head.position.set(0, 2.18, -0.25);
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.18, 1.4), steelMat);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 6), plateMat);
+      pole.position.set(-0.5, 0.62, -0.45);
+      const banner = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.45, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xd93829 })
+      );
+      banner.position.set(-0.12, 0.95, -0.45);
+      head.add(rack, pole, banner);
+
+      torso.add(chassis, cab, armorL, armorR, slit, ramBeam, ramTip);
+    }
+
+    const carryVisual = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1));
+    carryVisual.visible = false;
+    torso.add(carryVisual);
+
+    enableShadows(modelRoot);
+
+    const hpBar = createHpBar(2.1, 3.05);
+    hpBar.group.visible = false;
+    root.add(hpBar.group);
+
+    return {
+      root,
+      modelRoot,
+      torso,
+      head,
+      armL,
+      armR,
+      legL,
+      legR,
+      selectionRing,
+      hpBarGroup: hpBar.group,
+      hpBarFill: hpBar.fill,
+      carryVisual,
+      flashMaterials,
+      faction,
+      type,
+      animPhase: Math.random() * Math.PI * 2,
+    };
+  }
+
   // Selection Ring
   const ringGeo = new THREE.RingGeometry(0.75, 0.96, 24);
   const ringMat = new THREE.MeshBasicMaterial({
@@ -743,6 +916,23 @@ export function createBuildingRig(faction: Faction, type: BuildingType, size: nu
     flagMesh.position.set(2.85, 5.85, 1.2);
     roofGroup.add(pole, flagMesh);
     structureGroup.add(roofGroup);
+  } else if (faction === 'police' && type === 'house') {
+    // Casa / Alojamiento Policial (2x2 +10 Pop)
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, 3.6), darkRoofMat);
+    pad.position.y = 0.12;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.75, 2.8), whiteMat);
+    body.position.set(0, 1.12, 0);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.45, 1.15, 4), greenPoliceMat);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.set(0, 2.55, 0);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.1, 0.12), darkRoofMat);
+    door.position.set(0, 0.78, 1.42);
+    for (const wx of [-0.88, 0.88]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.12), glassMat);
+      win.position.set(wx, 1.28, 1.42);
+      structureGroup.add(win);
+    }
+    structureGroup.add(pad, body, roof, door);
   } else if (faction === 'police' && type === 'depot') {
     // Punto de Acopio Policial (2x2 supply depot for Gold & Stone)
     const pad = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, 3.6), darkRoofMat);
@@ -805,10 +995,20 @@ export function createBuildingRig(faction: Faction, type: BuildingType, size: nu
       new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00d0ff, emissiveIntensity: 1.6 })
     );
     beacon.position.y = 4.25;
-    sirenLight = new THREE.PointLight(0x00e5ff, 2.0, 8.5);
-    sirenLight.position.set(0, 4.7, 0);
+    // Soft additive halo sphere instead of a dynamic PointLight (prevents Three.js shader recompilation hitches!)
+    const beaconHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.68, 8, 8),
+      new THREE.MeshBasicMaterial({
+        color: 0x00e5ff,
+        transparent: true,
+        opacity: 0.25,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    beaconHalo.position.y = 4.35;
 
-    structureGroup.add(base, lowerWall, windows, crown, roofCap, beacon, sirenLight);
+    structureGroup.add(base, lowerWall, windows, crown, roofCap, beacon, beaconHalo);
   } else if (faction === 'police' && type === 'tech') {
     // Armería / Puesto de Mando Táctico
     const pad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.25, 5.2), darkRoofMat);
@@ -993,6 +1193,30 @@ export function createBuildingRig(faction: Faction, type: BuildingType, size: nu
     muralWall.position.set(0, 2.5, 3.12);
     roofGroup.add(muralWall);
     structureGroup.add(roofGroup);
+  } else if (faction === 'rebels' && type === 'house') {
+    // Casa / Residencia Estudiantil UNAL (2x2 +10 Pop)
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, 3.6), concreteMat);
+    pad.position.y = 0.12;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.75, 2.7), brickMat);
+    body.position.set(0, 1.12, -0.1);
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(2.4, 1.1, 4),
+      new THREE.MeshStandardMaterial({ color: 0x8f2d24, roughness: 0.8 })
+    );
+    roof.rotation.y = Math.PI / 4;
+    roof.position.set(0, 2.52, -0.1);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.1, 0.12), darkRoofMat);
+    door.position.set(-0.4, 0.78, 1.28);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.6, 0.12), whiteMat);
+    win.position.set(0.65, 1.28, 1.28);
+    // Small colorful camp tent beside house
+    const miniTent = new THREE.Mesh(
+      new THREE.ConeGeometry(0.68, 0.75, 4),
+      new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.7 })
+    );
+    miniTent.rotation.y = Math.PI / 4;
+    miniTent.position.set(1.15, 0.6, 1.15);
+    structureGroup.add(pad, body, roof, door, win, miniTent);
   } else if (faction === 'rebels' && type === 'depot') {
     // Centro de Acopio UNAL (2x2 brick/wood supply camp for Gold & Stone)
     const pad = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.24, 3.6), brickMat);

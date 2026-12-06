@@ -202,6 +202,41 @@ export class AudioFX {
     osc.stop(now + 0.13);
   }
 
+  public playSiegeRam(): void {
+    if (!this.throttle('siege_ram', 120)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Deep heavy battering ram boom
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(125, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 0.26);
+    g.gain.setValueAtTime(0.28, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+
+    // Concrete crunch noise burst
+    const bufSize = Math.floor(ctx.sampleRate * 0.2);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.35));
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 650;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.2;
+    src.connect(lp).connect(ng).connect(ctx.destination);
+    src.start(now);
+  }
+
   public playPistol(): void {
     if (!this.throttle('pistol', 75)) return;
     const ctx = this.ensureContext();

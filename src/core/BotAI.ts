@@ -59,6 +59,27 @@ export class BotAI {
       });
     }
 
+    // 2.5. Build Houses (+10 pop) when close to population cap
+    const unfinishedHouse = myBuildings.some((b) => b.type === 'house' && !b.built);
+    if (
+      !unfinishedHouse &&
+      econ.pop + 2 >= econ.popMax &&
+      econ.popMax < 120 &&
+      econ.stone >= BUILDING_SPECS.house.costStone
+    ) {
+      const spot = this.findBuildSpotNear(sim, base.x, base.z, 'house');
+      if (spot && workers[0]) {
+        sim.executeCommand({
+          type: 'BUILD',
+          faction: this.faction,
+          unitIds: [workers[0].id],
+          buildingType: 'house',
+          gx: spot.gx,
+          gz: spot.gz,
+        });
+      }
+    }
+
     // 3. Build Barracks (CAI / Facultad)
     if (
       barracksList.length < 2 &&
@@ -112,14 +133,31 @@ export class BotAI {
       }
     }
 
-    // 5. Train Melee & Ranged units from built Barracks
+    // 5. Train Melee, Ranged & Tier 3 Siege Rams from built Barracks
     for (const bar of barracksList) {
       if (!bar.built || bar.trainQueue.length >= 2) continue;
       const meleeCount = fighters.filter((f) => f.type === 'melee').length;
       const rangedCount = fighters.filter((f) => f.type === 'ranged').length;
+      const siegeCount = fighters.filter((f) => f.type === 'siege').length;
+      const wantSiege = econ.tier >= 3 && siegeCount < 2 && fighters.length >= 4;
       const wantRanged = (econ.hasTech || econ.tier >= 2) && rangedCount <= meleeCount;
 
-      if (wantRanged && econ.gold >= UNIT_SPECS.ranged.costGold && econ.stone >= UNIT_SPECS.ranged.costStone) {
+      if (
+        wantSiege &&
+        econ.gold >= UNIT_SPECS.siege.costGold &&
+        econ.stone >= UNIT_SPECS.siege.costStone
+      ) {
+        sim.executeCommand({
+          type: 'TRAIN',
+          faction: this.faction,
+          buildingId: bar.id,
+          unitType: 'siege',
+        });
+      } else if (
+        wantRanged &&
+        econ.gold >= UNIT_SPECS.ranged.costGold &&
+        econ.stone >= UNIT_SPECS.ranged.costStone
+      ) {
         sim.executeCommand({
           type: 'TRAIN',
           faction: this.faction,
@@ -172,7 +210,7 @@ export class BotAI {
     sim: GameSim,
     wx: number,
     wz: number,
-    type: 'barracks' | 'tech'
+    type: 'house' | 'barracks' | 'tech'
   ): { gx: number; gz: number } | null {
     const center = worldToGrid(wx, wz);
     const dir = this.faction === 'police' ? 1 : -1;

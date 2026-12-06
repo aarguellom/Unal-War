@@ -25,6 +25,7 @@ import {
 import { animateBuildingRig, animateUnitRig } from './graphics/UnitAnimator';
 import { VFXManager } from './graphics/VFXManager';
 import { AudioFX } from './graphics/AudioFX';
+import { IconRenderer } from './graphics/IconRenderer';
 import { NetRole, PeerNetwork } from './net/PeerNetwork';
 import { GameCommand, GameSnapshot } from './net/Protocol';
 import { LobbyUI } from './ui/LobbyUI';
@@ -35,6 +36,7 @@ class RTSApp {
   private sceneMgr: SceneManager;
   private vfx: VFXManager;
   private audio = new AudioFX();
+  private icons = new IconRenderer();
   private sim = new GameSim();
   private bot: BotAI | null = null;
   private net: PeerNetwork;
@@ -83,6 +85,7 @@ class RTSApp {
     this.sceneMgr = new SceneManager(container);
     createMapEnvironment(this.sceneMgr.scene);
     this.vfx = new VFXManager(this.sceneMgr.scene);
+    this.icons.init();
 
     this.sim.onFeedback = (faction, msg) => {
       if (faction === this.myFaction) this.hud.showToast(msg);
@@ -111,44 +114,50 @@ class RTSApp {
       },
     });
 
-    this.lobby = new LobbyUI({
-      onHost: (faction) => this.net.hostGame(faction),
-      onJoin: (code) => this.net.joinGame(code),
-      onSinglePlayer: (faction) => this.startMatch('offline', faction),
-    });
+    this.lobby = new LobbyUI(
+      {
+        onHost: (faction) => this.net.hostGame(faction),
+        onJoin: (code) => this.net.joinGame(code),
+        onSinglePlayer: (faction) => this.startMatch('offline', faction),
+      },
+      this.icons
+    );
 
-    this.hud = new HUD({
-      onSelectBuildMode: (type) => {
-        this.buildMode = type;
-        this.wallDragging = false;
-        this.wallDragStart = null;
-        this.wallPreviewCells = [];
-        this.sceneMgr.clearWallLinePreview();
-        if (!type) this.sceneMgr.updateGhostPreview(null, 0, 0, false);
-        this.audio.playOrderClick();
+    this.hud = new HUD(
+      {
+        onSelectBuildMode: (type) => {
+          this.buildMode = type;
+          this.wallDragging = false;
+          this.wallDragStart = null;
+          this.wallPreviewCells = [];
+          this.sceneMgr.clearWallLinePreview();
+          if (!type) this.sceneMgr.updateGhostPreview(null, 0, 0, false);
+          this.audio.playOrderClick();
+        },
+        onTrainUnit: (buildingId, unitType) => {
+          this.dispatchCommand({
+            type: 'TRAIN',
+            faction: this.myFaction,
+            buildingId,
+            unitType,
+          });
+          this.audio.playOrderClick();
+        },
+        onUpgradeBase: (buildingId) => {
+          this.dispatchCommand({
+            type: 'UPGRADE_BASE',
+            faction: this.myFaction,
+            buildingId,
+          });
+          this.audio.playOrderClick();
+        },
+        onToggleFog: () => this.toggleFog(),
+        onToggleMusic: () => this.toggleMusic(),
+        onCenterBase: () => this.centerOnMyBase(),
+        onRestart: () => this.returnToLobby(),
       },
-      onTrainUnit: (buildingId, unitType) => {
-        this.dispatchCommand({
-          type: 'TRAIN',
-          faction: this.myFaction,
-          buildingId,
-          unitType,
-        });
-        this.audio.playOrderClick();
-      },
-      onUpgradeBase: (buildingId) => {
-        this.dispatchCommand({
-          type: 'UPGRADE_BASE',
-          faction: this.myFaction,
-          buildingId,
-        });
-        this.audio.playOrderClick();
-      },
-      onToggleFog: () => this.toggleFog(),
-      onToggleMusic: () => this.toggleMusic(),
-      onCenterBase: () => this.centerOnMyBase(),
-      onRestart: () => this.returnToLobby(),
-    });
+      this.icons
+    );
 
     this.minimap = new Minimap((wx, wz) => {
       this.sceneMgr.centerOn(wx, wz);
@@ -270,15 +279,18 @@ class RTSApp {
       (u) => this.selectedUnitIds.includes(u.id) && u.state !== 'dead'
     );
     const hasWorker = mySelected.some((u) => u.type === 'worker');
+    const canAttackTroops = mySelected.some((u) => u.type !== 'siege');
 
-    // 1. Hovering enemy unit -> Attack cursor!
-    for (const u of this.latestSnapshot.units) {
-      if (u.faction === this.myFaction || u.state === 'dead') continue;
-      if (!this.isWorldVisible(u.x, u.z)) continue;
-      const sc = this.sceneMgr.worldToScreen(new THREE.Vector3(u.x, 1.0, u.z));
-      if (Math.hypot(sc.x - clientX, sc.y - clientY) < 36) {
-        this.setCanvasCursor('attack');
-        return;
+    // 1. Hovering enemy unit -> Attack cursor (only if selected squad can damage troops!)
+    if (canAttackTroops) {
+      for (const u of this.latestSnapshot.units) {
+        if (u.faction === this.myFaction || u.state === 'dead') continue;
+        if (!this.isWorldVisible(u.x, u.z)) continue;
+        const sc = this.sceneMgr.worldToScreen(new THREE.Vector3(u.x, 1.0, u.z));
+        if (Math.hypot(sc.x - clientX, sc.y - clientY) < 36) {
+          this.setCanvasCursor('attack');
+          return;
+        }
       }
     }
 
@@ -770,6 +782,7 @@ class RTSApp {
       this.vfx.handleEvent(ev);
 
       if (ev.type === 'slash') this.audio.playSlash(ev.faction);
+      else if (ev.type === 'siege_ram') this.audio.playSiegeRam();
       else if (ev.type === 'pistol') this.audio.playPistol();
       else if (ev.type === 'molotov_impact') this.audio.playMolotovImpact();
       else if (ev.type === 'mine_spark') this.audio.playMineClink();
